@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,10 +18,12 @@
   <link rel="stylesheet" href="css/feedback.css">
   <link rel="stylesheet" href="css/sheet-view.css">
   <link rel="stylesheet" href="css/placeholders.css">
-  <link rel="stylesheet" href="css/sheet-view.css">
   <link rel="stylesheet" href="css/overview.css">
+  <link rel="stylesheet" href="css/staff.css">
+  <link rel="stylesheet" href="css/reports.css">
   <link rel="stylesheet" href="css/placeholders.css">
 </head>
+
 <body>
 
   <header class="app-header">
@@ -33,6 +36,7 @@
       <button type="button" class="tab is-active" data-view="sheet">Planilha</button>
       <button type="button" class="tab" data-view="overview">Visão geral</button>
       <button type="button" class="tab" data-view="staff">Produtividade</button>
+      <button type="button" class="tab" data-view="reports">Relatórios</button>
     </nav>
 
     <div class="file-info" id="file-info" hidden>
@@ -47,16 +51,19 @@
       <div class="upload-layout">
         <div class="upload-intro">
           <h1>Anexe a planilha de inadimplência</h1>
-          <p>O painel lê o arquivo aqui no navegador e separa clientes, títulos, histórico e contato atual. O arquivo não é enviado para nenhum servidor.</p>
+          <p>O painel lê o arquivo aqui no navegador e separa clientes, títulos, histórico e contato atual. O arquivo
+            não é enviado para nenhum servidor.</p>
           <ul class="read-list">
-            <li class="is-required"><strong>Base principal</strong>Títulos em aberto, colunas A a W (inclui as colunas ocultas de histórico).</li>
+            <li class="is-required"><strong>Base principal</strong>Títulos em aberto, colunas A a W (inclui as colunas
+              ocultas de histórico).</li>
             <li><strong>Clientes solicitados atenção</strong>Opcional. Cruza os clientes destacados com a base.</li>
             <li><strong>AUX</strong>Opcional. Lista de tratativas usada para interpretar o histórico.</li>
           </ul>
         </div>
 
         <div class="dropzone-wrap">
-          <div class="band-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="band-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span>
+          </div>
 
           <label class="dropzone" id="dropzone" for="file-input">
             <input class="sr-only" type="file" id="file-input" accept=".xlsx,.xlsm,.xls">
@@ -122,28 +129,21 @@
         </div>
 
         <div class="table-wrap" id="sheet-table-wrap" tabindex="0" aria-label="Planilha decomposta">
-          <table class="sheet" id="sheet-table"><thead></thead><tbody></tbody></table>
+          <table class="sheet" id="sheet-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
 
       <!-- Tela 2: visão geral -->
       <div class="view view-scroll" id="view-overview" hidden></div>
 
-      <!-- Tela 3: produtividade (documentada, não implementada) -->
-      <div class="view view-scroll" id="view-staff" hidden>
-        <div class="placeholder">
-          <span class="status">Planejada</span>
-          <h2>Produtividade dos funcionários</h2>
-          <p>Esta tela vai mostrar o trabalho de cada operador, usando as mesmas ocorrências da tela anterior.</p>
-          <h3>O que ela vai fazer</h3>
-          <ul>
-            <li>Contatos realizados por operador, por dia e por período.</li>
-            <li>Taxa de contatos com sucesso e distribuição de tratativas por operador.</li>
-            <li>Clientes e títulos trabalhados, e valor atualizado dos títulos tratados.</li>
-          </ul>
-          <p style="margin-top:16px">Os detalhes estão em <strong>documentacao_e_contexto_projeto.md</strong>, seção “Tela 3”.</p>
-        </div>
-      </div>
+      <!-- Tela 3: produtividade -->
+      <div class="view view-scroll" id="view-staff" hidden></div>
+
+      <!-- Tela 4: gerador de relatórios -->
+      <div class="view view-scroll" id="view-reports" hidden></div>
     </section>
   </main>
 
@@ -182,8 +182,13 @@
   <script src="JS/ui-client-drawer.js"></script>
   <script src="JS/analytics-overview.js"></script>
   <script src="JS/ui-overview.js"></script>
+  <script src="JS/analytics-staff.js"></script>
+  <script src="JS/ui-staff.js"></script>
+  <script src="JS/report-builder.js"></script>
+  <script src="JS/ui-reports.js"></script>
 
   <!-- Inicialização -->
   <script src="JS/main.js"></script>
 </body>
+
 </html>

@@ -7,6 +7,8 @@
     App.UISheetView.init();
     App.UIClientDrawer.init();
     App.UIOverview.init();
+    App.UIStaff.init();
+    App.UIReports.init();
   }
 
   if (document.readyState === 'loading') {
