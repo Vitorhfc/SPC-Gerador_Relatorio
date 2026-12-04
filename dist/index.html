@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de cobrança</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/overview.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-Caoo6s3N.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <span class="brand-name">Painel de cobrança</span>
+    </div>
+
+    <nav class="tabs" id="main-tabs" aria-label="Telas do painel" hidden>
+      <button type="button" class="tab is-active" data-view="sheet">Planilha</button>
+      <button type="button" class="tab" data-view="overview">Visão geral</button>
+      <button type="button" class="tab" data-view="staff">Produtividade</button>
+    </nav>
+
+    <div class="file-info" id="file-info" hidden>
+      <span id="file-name"></span>
+      <button type="button" class="btn btn-quiet" id="btn-reset">Trocar planilha</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TELA 0: anexar planilha -->
+    <section class="screen screen-upload" id="screen-upload">
+      <div class="upload-layout">
+        <div class="upload-intro">
+          <h1>Anexe a planilha de inadimplência</h1>
+          <p>O painel lê o arquivo aqui no navegador e separa clientes, títulos, histórico e contato atual. O arquivo não é enviado para nenhum servidor.</p>
+          <ul class="read-list">
+            <li class="is-required"><strong>Base principal</strong>Títulos em aberto, colunas A a W (inclui as colunas ocultas de histórico).</li>
+            <li><strong>Clientes solicitados atenção</strong>Opcional. Cruza os clientes destacados com a base.</li>
+            <li><strong>AUX</strong>Opcional. Lista de tratativas usada para interpretar o histórico.</li>
+          </ul>
+        </div>
+
+        <div class="dropzone-wrap">
+          <div class="band-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+          <label class="dropzone" id="dropzone" for="file-input">
+            <input class="sr-only" type="file" id="file-input" accept=".xlsx,.xlsm,.xls">
+
+            <div id="dropzone-idle" class="dropzone-content" style="display:grid;gap:12px;justify-items:center">
+              <span class="dropzone-title">Solte a planilha aqui</span>
+              <span class="dropzone-hint">Arquivos .xlsx, .xlsm ou .xls</span>
+              <span class="btn btn-primary">Escolher arquivo</span>
+            </div>
+
+            <ol class="steps" id="upload-steps" hidden>
+              <li data-step="read">Lendo o arquivo</li>
+              <li data-step="detect">Identificando abas e colunas</li>
+              <li data-step="decompose">Decompondo linhas, histórico e contato atual</li>
+              <li data-step="group">Agrupando linhas por cliente</li>
+            </ol>
+          </label>
+
+          <div class="notice notice-error" id="upload-error" role="alert" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELAS DO PAINEL -->
+    <section class="screen" id="screen-app" hidden>
+
+      <!-- Tela 1: planilha -->
+      <!-- Tela 1: planilha -->
+      <div class="view" id="view-sheet">
+        <dl class="stats" id="sheet-stats"></dl>
+
+        <details class="alerts" id="sheet-alerts" hidden>
+          <summary id="sheet-alerts-title"></summary>
+          <ul id="sheet-alerts-list"></ul>
+        </details>
+
+        <div class="toolbar">
+          <div class="field search">
+            <label for="sheet-query">Buscar</label>
+            <input type="search" id="sheet-query" placeholder="Cliente, código ou título" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="sheet-filter">Mostrar</label>
+            <select id="sheet-filter">
+              <option value="all">Todos os clientes</option>
+              <option value="worked">Com contato atual</option>
+              <option value="notworked">Sem contato atual</option>
+              <option value="attention">Na lista de atenção</option>
+              <option value="alerts">Com alertas de leitura</option>
+            </select>
+          </div>
+          <fieldset class="col-groups" id="sheet-col-groups">
+            <legend>Colunas</legend>
+          </fieldset>
+        </div>
+
+        <div class="pager">
+          <span id="sheet-pager-info"></span>
+          <div>
+            <button type="button" class="btn" id="sheet-prev">Anterior</button>
+            <button type="button" class="btn" id="sheet-next">Próxima</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="sheet-table-wrap" tabindex="0" aria-label="Planilha decomposta">
+          <table class="sheet" id="sheet-table"><thead></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <!-- Tela 2: visão geral -->
+      <div class="view view-scroll" id="view-overview" hidden></div>
+
+      <!-- Tela 3: produtividade (documentada, não implementada) -->
+      <div class="view view-scroll" id="view-staff" hidden>
+        <div class="placeholder">
+          <span class="status">Planejada</span>
+          <h2>Produtividade dos funcionários</h2>
+          <p>Esta tela vai mostrar o trabalho de cada operador, usando as mesmas ocorrências da tela anterior.</p>
+          <h3>O que ela vai fazer</h3>
+          <ul>
+            <li>Contatos realizados por operador, por dia e por período.</li>
+            <li>Taxa de contatos com sucesso e distribuição de tratativas por operador.</li>
+            <li>Clientes e títulos trabalhados, e valor atualizado dos títulos tratados.</li>
+          </ul>
+          <p style="margin-top:16px">Os detalhes estão em <strong>documentacao_e_contexto_projeto.md</strong>, seção “Tela 3”.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Painel lateral com os detalhes do cliente -->
+  <div class="drawer-scrim" id="drawer-scrim" hidden></div>
+  <aside class="drawer" id="client-drawer" aria-label="Detalhes do cliente" aria-hidden="true"></aside>
+
+  <!-- Biblioteca de leitura de planilhas (SheetJS). Se a CDN falhar, tenta a cópia local em JS/vendor/ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    if (!window.XLSX) { document.write('<script src="JS/vendor/xlsx.full.min.js"><\/script>'); }
+  </script>
+
+  <!-- Núcleo -->
+  <script src="JS/config.js"></script>
+  <script src="JS/util-text.js"></script>
+  <script src="JS/util-dates.js"></script>
+  <script src="JS/util-numbers.js"></script>
+  <script src="JS/util-dom.js"></script>
+  <script src="JS/state.js"></script>
+
+  <!-- Leitura e decomposição dos dados -->
+  <script src="JS/xlsx-reader.js"></script>
+  <script src="JS/parser-aux.js"></script>
+  <script src="JS/parser-history.js"></script>
+  <script src="JS/parser-main.js"></script>
+  <script src="JS/parser-attention.js"></script>
+  <script src="JS/client-grouper.js"></script>
+  <script src="JS/events-builder.js"></script>
+  <script src="JS/data-model.js"></script>
+
+  <!-- Interface -->
+  <script src="JS/ui-navigation.js"></script>
+  <script src="JS/ui-upload.js"></script>
+  <script src="JS/ui-sheet-view.js"></script>
+  <script src="JS/ui-client-drawer.js"></script>
+  <script src="JS/analytics-overview.js"></script>
+  <script src="JS/ui-overview.js"></script>
+
+  <!-- Inicialização -->
+  <script src="JS/main.js"></script>
+</body>
+</html>
