@@ -17,7 +17,6 @@
     docTitle: 'Relatório de Cobrança e Negociação',
     startDate: '',
     endDate: '',
-    refDateText: '',
     source: 'all',
     onlyAttention: false,
 
@@ -33,6 +32,16 @@
     customNotes: ''
   };
 
+  function shiftIsoDays(isoStr, deltaDays) {
+    var d = App.Dates.parse(isoStr);
+    if (!d) return isoStr;
+    var shifted = new Date(d.timestamp + deltaDays * 86400000);
+    var y = shifted.getUTCFullYear();
+    var m = shifted.getUTCMonth() + 1;
+    var day = shifted.getUTCDate();
+    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+
   function formatPeriodLabel() {
     if (cfg.startDate && cfg.endDate) {
       return cfg.startDate.split('-').reverse().join('/') + ' a ' + cfg.endDate.split('-').reverse().join('/');
@@ -43,16 +52,35 @@
   }
 
   function renderSidebar(model, container) {
-    var side = el('aside', { className: 'rep-config' }, [
-      el('h2', { text: 'Configurar relatório' })
-    ]);
+    var bounds = App.AnalyticsOverview.getDateBounds(model.events);
+    var panel = el('section', { className: 'rep-config' });
 
-    // 1. Seleção do Modelo
+    // Cabeçalho do painel com botão de impressão rápido
+    var btnTopPrint = el('button', {
+      type: 'button',
+      className: 'btn btn-primary',
+      text: 'Imprimir / Salvar em PDF'
+    });
+    btnTopPrint.addEventListener('click', function () {
+      window.print();
+    });
+
+    panel.appendChild(
+      el('div', { className: 'rep-config-header' }, [
+        el('div', null, [
+          el('h2', { text: 'Gerador de Relatórios' }),
+          el('p', { text: 'Selecione o modelo desejado, filtre o período e personalize as colunas antes de exportar em PDF.' })
+        ]),
+        btnTopPrint
+      ])
+    );
+
+    // 1. Cards horizontais dos 4 modelos
     var modelsDef = [
-      { id: 'executive', title: '1. Relatório Operacional (Modelo Principal)', desc: 'Resumo executivo, diagnóstico de contato, consolidado financeiro, gráficos e pontos de atenção.' },
-      { id: 'clients', title: '2. Relatório de Clientes (Tabela Configurável)', desc: 'Escolha colunas, agrupamento (por cliente ou título) e limite de linhas.' },
-      { id: 'overview', title: '3. Relatório Geral de Atendimentos', desc: 'KPIs de ligações, evolução diária, tratativas e tipos de fatura no período.' },
-      { id: 'staff', title: '4. Relatório de Produtividade da Equipe', desc: 'Ranking de operadores, taxa de sucesso, média diária e carteira movimentada.' }
+      { id: 'executive', badge: 'Modelo 1 · Principal', title: 'Relatório Operacional', desc: 'Resumo executivo, diagnóstico de contato, consolidado financeiro, gráficos e atenção.' },
+      { id: 'clients', badge: 'Modelo 2 · Carteira', title: 'Relatório de Clientes', desc: 'Tabela totalmente configurável por cliente ou título, com seleção de colunas e limite.' },
+      { id: 'overview', badge: 'Modelo 3 · Tela 2', title: 'Geral de Atendimentos', desc: 'KPIs de ligações, efetividade SIM/NÃO, tratativas e tipos de fatura no período.' },
+      { id: 'staff', badge: 'Modelo 4 · Tela 3', title: 'Produtividade da Equipe', desc: 'Ranking comparativo de operadores, média diária e carteira movimentada.' }
     ];
 
     var modelsWrap = el('div', { className: 'rep-model-cards' });
@@ -61,6 +89,7 @@
         type: 'button',
         className: 'rep-model-btn' + (cfg.modelType === m.id ? ' is-active' : '')
       }, [
+        el('span', { className: 'rep-model-badge', text: m.badge }),
         el('strong', { text: m.title }),
         el('span', { text: m.desc })
       ]);
@@ -74,13 +103,13 @@
       });
       modelsWrap.appendChild(btn);
     });
+    panel.appendChild(modelsWrap);
 
-    side.appendChild(el('div', { className: 'rep-section' }, [
-      el('div', { className: 'rep-section-title', text: 'Modelo do documento' }),
-      modelsWrap
-    ]));
+    // 2. Grid de parâmetros em 2 colunas
+    var hasTableConfig = (cfg.modelType === 'executive' || cfg.modelType === 'clients');
+    var paramsGrid = el('div', { className: 'rep-params-grid' + (hasTableConfig ? '' : ' is-single') });
 
-    // 2. Cabeçalho e Filtro de Datas
+    // Bloco Esquerdo: Identificação e Período
     var inpOrg = el('input', { type: 'text', value: cfg.orgName });
     inpOrg.addEventListener('input', function () { cfg.orgName = inpOrg.value; renderPreviewOnly(model); });
 
@@ -94,39 +123,59 @@
     inpEnd.addEventListener('change', function () { cfg.endDate = inpEnd.value; renderReports(model); });
 
     var selSource = el('select', null, [
-      el('option', { value: 'all', text: 'Histórico (K–O) + Contato Atual (S–W)' }),
+      el('option', { value: 'all', text: 'Histórico (K–O) + Atual (S–W)' }),
       el('option', { value: 'current', text: 'Somente Contato Atual (S–W)' }),
       el('option', { value: 'history', text: 'Somente Histórico (K–O)' })
     ]);
     selSource.value = cfg.source;
     selSource.addEventListener('change', function () { cfg.source = selSource.value; renderReports(model); });
 
-    var chkAtt = el('input', { type: 'checkbox', checked: cfg.onlyAttention });
-    chkAtt.addEventListener('change', function () { cfg.onlyAttention = chkAtt.checked; renderReports(model); });
-
-    var secDates = el('div', { className: 'rep-section' }, [
-      el('div', { className: 'rep-section-title', text: 'Cabeçalho e Filtro de Datas' }),
-      el('div', { className: 'field' }, [el('label', { text: 'Empresa / Cabeçalho' }), inpOrg]),
-      el('div', { className: 'field' }, [el('label', { text: 'Título do relatório' }), inpTitle]),
-      el('div', { className: 'rep-row-2' }, [
-        el('div', { className: 'field' }, [el('label', { text: 'Data inicial' }), inpStart]),
-        el('div', { className: 'field' }, [el('label', { text: 'Data final' }), inpEnd])
+    var leftBox = el('div', { className: 'rep-group-box' }, [
+      el('div', { className: 'rep-section-title', text: '1. Cabeçalho e Filtro de Período' }),
+      el('div', { className: 'rep-fields-row' }, [
+        el('div', { className: 'field' }, [el('label', { text: 'Empresa / Cabeçalho' }), inpOrg]),
+        el('div', { className: 'field' }, [el('label', { text: 'Título do relatório' }), inpTitle])
       ]),
-      el('div', { className: 'field' }, [el('label', { text: 'Origem dos contatos' }), selSource])
+      el('div', { className: 'rep-fields-row' }, [
+        el('div', { className: 'field' }, [el('label', { text: 'Data inicial' }), inpStart]),
+        el('div', { className: 'field' }, [el('label', { text: 'Data final' }), inpEnd]),
+        el('div', { className: 'field' }, [el('label', { text: 'Origem dos contatos' }), selSource])
+      ])
     ]);
 
-    if (cfg.modelType === 'executive' || cfg.modelType === 'clients') {
-      secDates.appendChild(
-        el('label', { className: 'rep-check', style: 'margin-top:4px' }, [
-          chkAtt,
-          'Filtrar apenas clientes da aba "Atenção"'
-        ])
+    // Atalhos rápidos de data + filtro Atenção
+    var quickRow = el('div', { className: 'rep-checks-inline' });
+    var quickDates = [
+      { label: 'Todo período', fn: function () { cfg.startDate = bounds.minIso || ''; cfg.endDate = bounds.maxIso || ''; cfg.source = 'all'; } },
+      { label: 'Últimos 7 dias', fn: function () { cfg.endDate = bounds.maxIso || ''; cfg.startDate = bounds.maxIso ? shiftIsoDays(bounds.maxIso, -6) : ''; cfg.source = 'all'; } },
+      { label: 'Ciclo atual (S–W)', fn: function () { cfg.startDate = ''; cfg.endDate = ''; cfg.source = 'current'; } }
+    ];
+
+    var quickBtns = el('div', { style: 'display:flex; flex-wrap:wrap; gap:6px; align-items:center' }, [
+      el('span', { style: 'font-size:11px; color:var(--ink-500)', text: 'Atalhos:' })
+    ]);
+    quickDates.forEach(function (qd) {
+      var b = el('button', { type: 'button', className: 'btn', style: 'padding:3px 8px; font-size:11px', text: qd.label });
+      b.addEventListener('click', function () {
+        qd.fn();
+        renderReports(model);
+      });
+      quickBtns.appendChild(b);
+    });
+    quickRow.appendChild(quickBtns);
+
+    if (hasTableConfig) {
+      var chkAtt = el('input', { type: 'checkbox', checked: cfg.onlyAttention });
+      chkAtt.addEventListener('change', function () { cfg.onlyAttention = chkAtt.checked; renderReports(model); });
+      quickRow.appendChild(
+        el('label', { className: 'rep-check' }, [chkAtt, 'Apenas clientes da aba "Atenção"'])
       );
     }
-    side.appendChild(secDates);
+    leftBox.appendChild(quickRow);
+    paramsGrid.appendChild(leftBox);
 
-    // 3. Configuração da Tabela (para Modelos 1 e 2)
-    if (cfg.modelType === 'executive' || cfg.modelType === 'clients') {
+    // Bloco Direito: Estrutura da Tabela e Seções (modelos 1 e 2)
+    if (hasTableConfig) {
       var selGran = el('select', null, [
         el('option', { value: 'client', text: '1 linha por Cliente (Consolidado)' }),
         el('option', { value: 'title', text: '1 linha por Título (Detalhado)' })
@@ -135,11 +184,11 @@
       selGran.addEventListener('change', function () { cfg.tableGranularity = selGran.value; renderReports(model); });
 
       var selLimit = el('select', null, [
-        el('option', { value: '25', text: 'Top 25 registros' }),
-        el('option', { value: '50', text: 'Top 50 registros' }),
-        el('option', { value: '100', text: 'Top 100 registros' }),
-        el('option', { value: '250', text: 'Top 250 registros' }),
-        el('option', { value: 'all', text: 'Todos os registros (sem limite)' })
+        el('option', { value: '25', text: 'Top 25 linhas' }),
+        el('option', { value: '50', text: 'Top 50 linhas' }),
+        el('option', { value: '100', text: 'Top 100 linhas' }),
+        el('option', { value: '250', text: 'Top 250 linhas' }),
+        el('option', { value: 'all', text: 'Todos os registros' })
       ]);
       selLimit.value = cfg.rowLimit;
       selLimit.addEventListener('change', function () { cfg.rowLimit = selLimit.value; renderReports(model); });
@@ -152,68 +201,73 @@
       selSort.value = cfg.sortBy;
       selSort.addEventListener('change', function () { cfg.sortBy = selSort.value; renderReports(model); });
 
-      var colsGrid = el('div', { className: 'rep-cols-grid' });
+      // Chips clicáveis de colunas (mesmo visual da tela Planilha)
+      var chipsWrap = el('div', { className: 'rep-chips-wrap' });
       App.ReportBuilder.CLIENT_COLUMNS.forEach(function (colDef) {
-        var cb = el('input', { type: 'checkbox', checked: Boolean(cfg.visibleCols[colDef.id]) });
+        var isChecked = Boolean(cfg.visibleCols[colDef.id]);
+        var cb = el('input', { type: 'checkbox', checked: isChecked });
+        var chip = el('label', { className: 'rep-chip' + (isChecked ? ' is-checked' : '') }, [
+          cb,
+          colDef.label
+        ]);
         cb.addEventListener('change', function () {
           cfg.visibleCols[colDef.id] = cb.checked;
+          chip.classList.toggle('is-checked', cb.checked);
           renderPreviewOnly(model);
         });
-        colsGrid.appendChild(el('label', { className: 'rep-check' }, [cb, colDef.label]));
+        chipsWrap.appendChild(chip);
       });
 
-      var secTable = el('div', { className: 'rep-section' }, [
-        el('div', { className: 'rep-section-title', text: 'Estrutura e Limite da Tabela' }),
-        el('div', { className: 'field' }, [el('label', { text: 'Modo de agrupamento' }), selGran]),
-        el('div', { className: 'rep-row-2' }, [
+      var rightBox = el('div', { className: 'rep-group-box' }, [
+        el('div', { className: 'rep-section-title', text: '2. Tabela e Colunas Impressas' }),
+        el('div', { className: 'rep-fields-row' }, [
+          el('div', { className: 'field' }, [el('label', { text: 'Agrupamento' }), selGran]),
           el('div', { className: 'field' }, [el('label', { text: 'Limite de linhas' }), selLimit]),
-          el('div', { className: 'field' }, [el('label', { text: 'Ordenar por' }), selSort])
+          el('div', { className: 'field' }, [el('label', { text: 'Ordenação' }), selSort])
         ]),
-        el('div', { className: 'field', style: 'margin-top:4px' }, [
-          el('label', { text: 'Colunas impressas na tabela' }),
-          colsGrid
+        el('div', { className: 'field' }, [
+          el('label', { text: 'Colunas visíveis na tabela (clique para ativar/desativar)' }),
+          chipsWrap
         ])
       ]);
 
+      if (cfg.modelType === 'executive') {
+        var chkNarr = el('input', { type: 'checkbox', checked: cfg.includeNarrative });
+        chkNarr.addEventListener('change', function () { cfg.includeNarrative = chkNarr.checked; renderPreviewOnly(model); });
+
+        var chkCharts = el('input', { type: 'checkbox', checked: cfg.includeCharts });
+        chkCharts.addEventListener('change', function () { cfg.includeCharts = chkCharts.checked; renderPreviewOnly(model); });
+
+        var txtNotes = el('textarea', {
+          className: 'rep-textarea',
+          placeholder: 'Observações adicionais ou pontos de atenção extras para a Seção 5...'
+        });
+        txtNotes.value = cfg.customNotes;
+        txtNotes.addEventListener('input', function () { cfg.customNotes = txtNotes.value; renderPreviewOnly(model); });
+
+        rightBox.appendChild(
+          el('div', { className: 'rep-checks-inline' }, [
+            el('label', { className: 'rep-check' }, [chkNarr, 'Incluir diagnóstico de status']),
+            el('label', { className: 'rep-check' }, [chkCharts, 'Incluir gráficos (Status e Top 10)'])
+          ])
+        );
+        rightBox.appendChild(txtNotes);
+      }
+
       if (cfg.rowLimit === 'all' && model.summary.totalTitles > 300) {
-        secTable.appendChild(
+        rightBox.appendChild(
           el('div', {
             className: 'rep-warn-box',
-            text: 'Atenção: "Todos os registros" sem filtro de data pode gerar dezenas ou centenas de páginas na impressão.'
+            text: 'Aviso: "Todos os registros" sem filtro de data pode gerar muitas páginas na impressão.'
           })
         );
       }
 
-      side.appendChild(secTable);
+      paramsGrid.appendChild(rightBox);
     }
 
-    // 4. Blocos extras do Relatório Principal
-    if (cfg.modelType === 'executive') {
-      var chkNarr = el('input', { type: 'checkbox', checked: cfg.includeNarrative });
-      chkNarr.addEventListener('change', function () { cfg.includeNarrative = chkNarr.checked; renderPreviewOnly(model); });
-
-      var chkCharts = el('input', { type: 'checkbox', checked: cfg.includeCharts });
-      chkCharts.addEventListener('change', function () { cfg.includeCharts = chkCharts.checked; renderPreviewOnly(model); });
-
-      var txtNotes = el('textarea', {
-        className: 'rep-textarea',
-        placeholder: 'Adicione observações operacionais ou pontos de atenção extras para sair no final do relatório...'
-      });
-      txtNotes.value = cfg.customNotes;
-      txtNotes.addEventListener('input', function () { cfg.customNotes = txtNotes.value; renderPreviewOnly(model); });
-
-      side.appendChild(el('div', { className: 'rep-section' }, [
-        el('div', { className: 'rep-section-title', text: 'Seções do Relatório Executivo' }),
-        el('label', { className: 'rep-check' }, [chkNarr, 'Incluir diagnóstico de status de contato']),
-        el('label', { className: 'rep-check' }, [chkCharts, 'Incluir gráficos (Status e Top 10 Devedores)']),
-        el('div', { className: 'field', style: 'margin-top:4px' }, [
-          el('label', { text: 'Notas adicionais (Seção 5)' }),
-          txtNotes
-        ])
-      ]));
-    }
-
-    container.appendChild(side);
+    panel.appendChild(paramsGrid);
+    container.appendChild(panel);
   }
 
   function buildDocHeader(model) {
@@ -328,7 +382,6 @@
   function renderExecutiveReport(model, sheet) {
     var pf = App.ReportBuilder.buildPortfolioData(model, cfg);
 
-    // Parágrafo introdutório fiel ao modelo PDF
     var leadText = 'Este documento consolida a análise de atendimento e situação financeira dos ' +
       App.Numbers.formatInt(pf.totalClientsAnalyzed) + ' clientes acompanhados no período (' +
       App.Numbers.formatInt(pf.totalClientsInSheet) + ' localizados na planilha com títulos em aberto' +
@@ -556,7 +609,6 @@
       })
     );
 
-    // Tabela de KPIs
     sheet.appendChild(el('section', { className: 'doc-section' }, [
       el('h2', { text: '1. Indicadores Gerais de Atendimento' }),
       el('table', { className: 'doc-table' }, [
@@ -571,7 +623,6 @@
       ])
     ]));
 
-    // Tabela de Tratativas
     var tratRows = m.tratativasList.map(function (t) {
       var share = m.totalContacts ? ((t.count / m.totalContacts) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
       return el('tr', null, [

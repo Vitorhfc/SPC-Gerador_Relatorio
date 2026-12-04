@@ -1,0 +1,315 @@
+/* Regras globais de responsividade (isoladas em @media screen para preservar @media print) */
+@media screen {
+  /* Evita vazamento horizontal em qualquer viewport */
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  /* =========================================================
+     1. CABEÇALHO E ABAS DE NAVEGAÇÃO
+     ========================================================= */
+  @media (max-width: 960px) {
+    .app-header {
+      height: auto;
+      min-height: var(--header-h);
+      flex-wrap: wrap;
+      padding: var(--space-2) var(--space-3);
+      gap: var(--space-2);
+    }
+
+    .brand {
+      order: 1;
+    }
+
+    .header-actions {
+      order: 2;
+      margin-left: auto;
+      gap: var(--space-2);
+    }
+
+    .file-pill {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      order: 3;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      border-top: 1px solid var(--line);
+      padding-top: var(--space-2);
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .file-pill {
+      display: none;
+    }
+
+    .brand-title {
+      font-size: var(--text-s);
+    }
+  }
+
+  /* =========================================================
+     2. TELA 0 (UPLOAD) E TELA 1 (PLANILHA + GAVETA)
+     ========================================================= */
+  @media (max-width: 768px) {
+    .upload-wrap {
+      padding: var(--space-4) var(--space-3);
+    }
+
+    .dropzone {
+      padding: var(--space-5) var(--space-3);
+    }
+
+    .sheet-toolbar,
+    .filters-bar,
+    .pagination-bar {
+      padding-left: var(--space-3);
+      padding-right: var(--space-3);
+    }
+
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+    }
+
+    .filters-bar .field:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .filters-bar input,
+    .filters-bar select {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .pagination-bar {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    /* Gaveta lateral ocupa 100% da largura no mobile */
+    .drawer {
+      width: 100vw;
+      max-width: 100vw;
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .filters-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* =========================================================
+     3. TELAS 2 E 3 (VISÃO GERAL E PRODUTIVIDADE)
+     ========================================================= */
+  @media (max-width: 768px) {
+    .overview-wrap,
+    .staff-wrap {
+      padding: var(--space-3) var(--space-3) var(--space-6);
+      gap: var(--space-4);
+    }
+
+    .ov-filters {
+      padding: var(--space-3);
+    }
+
+    .ov-filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+    }
+
+    .ov-filter-row .field,
+    .ov-filter-row input,
+    .ov-filter-row select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100% !important;
+    }
+
+    .ov-presets {
+      gap: 6px;
+    }
+
+    .ov-presets > span {
+      width: 100%;
+    }
+
+    .ov-kpis {
+      grid-template-columns: 1fr;
+    }
+
+    .kpi-card {
+      padding: var(--space-3);
+    }
+
+    .kpi-card .kpi-value {
+      font-size: 1.3rem;
+    }
+
+    .chart-card {
+      padding: var(--space-3);
+    }
+
+    .hbar-meta {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .staff-card-head {
+      padding: var(--space-3);
+    }
+
+    .op-detail-grid {
+      padding: var(--space-3);
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .ov-filter-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* =========================================================
+     4. TELA 4 (GERADOR DE RELATÓRIOS)
+     ========================================================= */
+  @media (max-width: 768px) {
+    .reports-layout {
+      padding: var(--space-3) var(--space-3) var(--space-6);
+      gap: var(--space-3);
+    }
+
+    .rep-config {
+      padding: var(--space-3);
+      gap: var(--space-3);
+    }
+
+    .rep-config-header .btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .rep-group-box {
+      padding: var(--space-3);
+    }
+
+    .rep-fields-row {
+      grid-template-columns: 1fr;
+    }
+
+    .rep-checks-inline {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    .rep-toolbar {
+      padding: var(--space-3);
+    }
+
+    .rep-toolbar .btn {
+      width: 100%;
+    }
+
+    /* Adapta a folha de pré-visualização para telas pequenas sem afetar o @media print */
+    .report-sheet {
+      padding: 20px 16px;
+      gap: 16px;
+      overflow-x: auto;
+    }
+
+    .doc-title {
+      font-size: 18px;
+    }
+
+    .doc-meta {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .doc-table {
+      display: block;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .doc-hbar {
+      grid-template-columns: 1fr;
+      gap: 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .doc-footer {
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+
+  /* =========================================================
+     5. MODAIS DE AUDITORIA (fx CÁLCULO E CLIENTES)
+     ========================================================= */
+  @media (max-width: 768px) {
+    .calc-modal-scrim {
+      padding: var(--space-2);
+    }
+
+    .calc-modal,
+    .clients-modal {
+      max-height: 92vh;
+    }
+
+    .calc-modal-head,
+    .clients-modal-head {
+      padding: var(--space-3);
+    }
+
+    .calc-modal-body {
+      padding: var(--space-3);
+    }
+
+    .calc-step-row {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .clients-modal-toolbar {
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .clients-modal-toolbar input[type="search"] {
+      min-width: 100%;
+      width: 100%;
+    }
+
+    .clients-modal-summary {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+    }
+  }
+}

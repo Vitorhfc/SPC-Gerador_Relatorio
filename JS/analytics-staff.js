@@ -13,10 +13,14 @@
       var teamActiveDays = {};
       var teamTotalContacts = filteredEvents.length;
       var teamSuccessYes = 0;
+      var teamYesEvents = [];
 
       filteredEvents.forEach(function (ev) {
         var opName = ev.operator || 'NÃO IDENTIFICADO';
-        if (ev.success === 'SIM') teamSuccessYes++;
+        if (ev.success === 'SIM') {
+          teamSuccessYes++;
+          teamYesEvents.push(ev);
+        }
         if (ev.clientKey) teamUniqueClients[ev.clientKey] = true;
         if (ev.dateISO) teamActiveDays[ev.dateISO] = true;
 
@@ -28,6 +32,7 @@
         if (!opMap[opName]) {
           opMap[opName] = {
             operator: opName,
+            events: [],
             totalContacts: 0,
             fromCurrent: 0,
             fromHistory: 0,
@@ -44,6 +49,7 @@
         }
 
         var st = opMap[opName];
+        st.events.push(ev);
         st.totalContacts++;
         if (ev.source === 'current') st.fromCurrent++;
         else st.fromHistory++;
@@ -72,10 +78,12 @@
               br: ev.date ? ev.date.br : ev.dateISO,
               total: 0,
               yes: 0,
-              no: 0
+              no: 0,
+              events: []
             };
           }
           st.dailyMap[ev.dateISO].total++;
+          st.dailyMap[ev.dateISO].events.push(ev);
           if (ev.success === 'SIM') st.dailyMap[ev.dateISO].yes++;
           else st.dailyMap[ev.dateISO].no++;
         }
@@ -91,10 +99,12 @@
             label: tLabel,
             count: 0,
             titlesMap: {},
-            amount: 0
+            amount: 0,
+            events: []
           };
         }
         st.tratativasMap[tKey].count++;
+        st.tratativasMap[tKey].events.push(ev);
         if (!st.tratativasMap[tKey].titlesMap[titleId]) {
           st.tratativasMap[tKey].titlesMap[titleId] = true;
           st.tratativasMap[tKey].amount += (ev.valorAtualizado || 0);
@@ -146,6 +156,7 @@
 
         return {
           operator: st.operator,
+          events: st.events,
           totalContacts: st.totalContacts,
           fromCurrent: st.fromCurrent,
           fromHistory: st.fromHistory,
@@ -166,7 +177,6 @@
         };
       });
 
-      // Ordenação escolhida pelo usuário
       staffList.sort(function (a, b) {
         if (sortBy === 'success_rate') return b.successRate - a.successRate || b.totalContacts - a.totalContacts;
         if (sortBy === 'amount') return b.totalAmount - a.totalAmount;
@@ -241,7 +251,11 @@
           teamTitlesCount: teamTitlesCount,
           teamTotalAmount: teamTotalAmount
         },
-        teamFormulas: teamFormulas
+        teamFormulas: teamFormulas,
+        teamBuckets: {
+          all: filteredEvents,
+          yes: teamYesEvents
+        }
       };
     }
   };

@@ -3,7 +3,6 @@
 
   window.App = window.App || {};
 
-  // Tratativas que representam avanço ou intenção de regularização
   var POSITIVE_TRATATIVAS = { 1: true, 2: true, 6: true, 8: true, 9: true };
 
   App.AnalyticsOverview = {
@@ -79,9 +78,12 @@
       var fromCurrent = 0;
       var fromHistory = 0;
 
+      var yesEvents = [];
+      var positiveEvents = [];
+
       var uniqueClients = {};
-      var uniqueTitles = {};       // tituloKey -> valorAtualizado
-      var positiveTitles = {};     // tituloKey -> valorAtualizado (tratativas 1, 2, 6, 8, 9)
+      var uniqueTitles = {};
+      var positiveTitles = {};
       var rawSumWithDuplicates = 0;
 
       var byDay = {};
@@ -92,9 +94,14 @@
         if (ev.source === 'current') fromCurrent++;
         else fromHistory++;
 
-        if (ev.success === 'SIM') successYes++;
-        else if (ev.success === 'NÃO') successNo++;
-        else successBlank++;
+        if (ev.success === 'SIM') {
+          successYes++;
+          yesEvents.push(ev);
+        } else if (ev.success === 'NÃO') {
+          successNo++;
+        } else {
+          successBlank++;
+        }
 
         if (ev.clientKey) uniqueClients[ev.clientKey] = true;
 
@@ -106,6 +113,7 @@
         }
 
         if (ev.tratativaCode && POSITIVE_TRATATIVAS[ev.tratativaCode]) {
+          positiveEvents.push(ev);
           if (!positiveTitles[titleId]) {
             positiveTitles[titleId] = ev.valorAtualizado || 0;
           }
@@ -119,10 +127,12 @@
               fullBr: ev.date ? ev.date.br : ev.dateISO,
               total: 0,
               yes: 0,
-              no: 0
+              no: 0,
+              events: []
             };
           }
           byDay[ev.dateISO].total++;
+          byDay[ev.dateISO].events.push(ev);
           if (ev.success === 'SIM') byDay[ev.dateISO].yes++;
           else byDay[ev.dateISO].no++;
         }
@@ -139,10 +149,12 @@
             label: tLabel,
             count: 0,
             titlesMap: {},
-            amount: 0
+            amount: 0,
+            events: []
           };
         }
         byTratativa[tKey].count++;
+        byTratativa[tKey].events.push(ev);
         if (!byTratativa[tKey].titlesMap[titleId]) {
           byTratativa[tKey].titlesMap[titleId] = true;
           byTratativa[tKey].amount += (ev.valorAtualizado || 0);
@@ -150,9 +162,10 @@
 
         var tipo = ev.tipoFatura || 'NÃO INFORMADO';
         if (!byTipo[tipo]) {
-          byTipo[tipo] = { label: tipo, count: 0, titlesMap: {}, amount: 0 };
+          byTipo[tipo] = { label: tipo, count: 0, titlesMap: {}, amount: 0, events: [] };
         }
         byTipo[tipo].count++;
+        byTipo[tipo].events.push(ev);
         if (!byTipo[tipo].titlesMap[titleId]) {
           byTipo[tipo].titlesMap[titleId] = true;
           byTipo[tipo].amount += (ev.valorAtualizado || 0);
@@ -160,30 +173,14 @@
       });
 
       var totalAmountWorked = 0;
-      Object.keys(uniqueTitles).forEach(function (k) {
-        totalAmountWorked += uniqueTitles[k];
-      });
+      Object.keys(uniqueTitles).forEach(function (k) { totalAmountWorked += uniqueTitles[k]; });
 
       var positiveAmount = 0;
-      Object.keys(positiveTitles).forEach(function (k) {
-        positiveAmount += positiveTitles[k];
-      });
+      Object.keys(positiveTitles).forEach(function (k) { positiveAmount += positiveTitles[k]; });
 
-      var dailySeries = Object.keys(byDay).sort().map(function (iso) {
-        return byDay[iso];
-      });
-
-      var tratativasList = Object.keys(byTratativa).map(function (k) {
-        return byTratativa[k];
-      }).sort(function (a, b) {
-        return b.count - a.count;
-      });
-
-      var tiposList = Object.keys(byTipo).map(function (k) {
-        return byTipo[k];
-      }).sort(function (a, b) {
-        return b.count - a.count;
-      });
+      var dailySeries = Object.keys(byDay).sort().map(function (iso) { return byDay[iso]; });
+      var tratativasList = Object.keys(byTratativa).map(function (k) { return byTratativa[k]; }).sort(function (a, b) { return b.count - a.count; });
+      var tiposList = Object.keys(byTipo).map(function (k) { return byTipo[k]; }).sort(function (a, b) { return b.count - a.count; });
 
       var uniqueClientsCount = Object.keys(uniqueClients).length;
       var uniqueTitlesCount = Object.keys(uniqueTitles).length;
@@ -191,7 +188,6 @@
       var successRate = totalContacts > 0 ? (successYes / totalContacts) * 100 : 0;
       var duplicateEventsCount = totalContacts - uniqueTitlesCount;
 
-      // Memória de cálculo detalhada para auditoria na UI
       var formulas = {
         totalContacts: {
           title: 'Cálculo: Tentativas de contato no filtro',
@@ -203,7 +199,6 @@
           ],
           note: 'Cada ocorrência separada por "|" nas colunas ocultas K–O conta como 1 tentativa, somada às linhas preenchidas nas colunas S–W dentro do período selecionado.'
         },
-
         successRate: {
           title: 'Cálculo: Taxa de contato com sucesso',
           formula: 'Taxa (%) = (Contatos com Sucesso "SIM" ÷ Total de Tentativas) × 100',
@@ -216,7 +211,6 @@
           ],
           note: 'Conforme a regra de negócio, "SIM" mede apenas se houve comunicação efetiva com o responsável, e não a quitação financeira do título.'
         },
-
         uniqueClients: {
           title: 'Cálculo: Clientes e títulos abordados',
           formula: 'Clientes Únicos = Contagem distinta de CÓDIGO CLIENTE (Col. C)\nTítulos Únicos = Contagem distinta de TÍTULO (Col. E)',
@@ -227,7 +221,6 @@
           ],
           note: 'Um mesmo cliente pode ter vários títulos, e um mesmo título pode receber múltiplas ligações no intervalo. Este indicador elimina repetições para mostrar o alcance real.'
         },
-
         totalAmount: {
           title: 'Cálculo: Valor atualizado trabalhado',
           formula: 'Valor Trabalhado = Σ VALOR ATUALIZADO (Col. R) dos Títulos Únicos no filtro',
@@ -239,7 +232,6 @@
           ],
           note: 'Se um título de R$ 1.000,00 recebeu 3 ligações no período filtrado, seu valor é somado apenas uma vez (R$ 1.000,00) para não inflar o montante da carteira.'
         },
-
         positiveAmount: {
           title: 'Cálculo: Títulos com encaminhamento positivo',
           formula: 'Valor Positivo = Σ VALOR ATUALIZADO (Col. R) onde Tratativa (Col. N / V) ∈ {1, 2, 6, 8, 9}',
@@ -268,7 +260,12 @@
         dailySeries: dailySeries,
         tratativasList: tratativasList,
         tiposList: tiposList,
-        formulas: formulas
+        formulas: formulas,
+        eventBuckets: {
+          all: filteredEvents,
+          yes: yesEvents,
+          positive: positiveEvents
+        }
       };
     }
   };

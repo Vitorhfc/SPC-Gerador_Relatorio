@@ -223,7 +223,7 @@
     container.appendChild(box);
   }
 
-  function renderKpis(metrics, container) {
+  function renderKpis(model, metrics, container) {
     var grid = el('div', { className: 'ov-kpis' });
 
     var cards = [
@@ -232,44 +232,69 @@
         label: 'Tentativas de contato no filtro',
         value: App.Numbers.formatInt(metrics.totalContacts),
         sub: App.Numbers.formatInt(metrics.fromCurrent) + ' atuais (S–W) · ' + App.Numbers.formatInt(metrics.fromHistory) + ' histórico (K–O)',
-        formula: metrics.formulas.totalContacts
+        formula: metrics.formulas.totalContacts,
+        events: metrics.eventBuckets.all,
+        modalTitle: 'Clientes com tentativas de contato no filtro'
       },
       {
         cls: 'is-ok',
         label: 'Taxa de contato com sucesso',
         value: metrics.successRate.toFixed(1).replace('.', ',') + '%',
         sub: App.Numbers.formatInt(metrics.successYes) + ' SIM · ' + App.Numbers.formatInt(metrics.successNo) + ' NÃO',
-        formula: metrics.formulas.successRate
+        formula: metrics.formulas.successRate,
+        events: metrics.eventBuckets.yes,
+        modalTitle: 'Clientes com contato efetivo (Sucesso = SIM)'
       },
       {
         cls: '',
         label: 'Clientes e títulos abordados',
         value: App.Numbers.formatInt(metrics.uniqueClientsCount) + ' clientes',
         sub: App.Numbers.formatInt(metrics.uniqueTitlesCount) + ' títulos únicos trabalhados',
-        formula: metrics.formulas.uniqueClients
+        formula: metrics.formulas.uniqueClients,
+        events: metrics.eventBuckets.all,
+        modalTitle: 'Todos os clientes únicos abordados no filtro'
       },
       {
         cls: '',
         label: 'Valor atualizado trabalhado',
         value: App.Numbers.formatBRL(metrics.totalAmountWorked),
         sub: 'Soma sem duplicidade por título',
-        formula: metrics.formulas.totalAmount
+        formula: metrics.formulas.totalAmount,
+        events: metrics.eventBuckets.all,
+        modalTitle: 'Composição por cliente do valor atualizado trabalhado'
       },
       {
         cls: 'is-ok',
         label: 'Títulos com encaminhamento positivo',
         value: App.Numbers.formatBRL(metrics.positiveAmount),
         sub: App.Numbers.formatInt(metrics.positiveTitlesCount) + ' título(s) (pago, promessa, boleto, desc./parc.)',
-        formula: metrics.formulas.positiveAmount
+        formula: metrics.formulas.positiveAmount,
+        events: metrics.eventBuckets.positive,
+        modalTitle: 'Clientes com encaminhamento positivo (Tratativas 1, 2, 6, 8, 9)'
       }
     ];
 
     cards.forEach(function (c) {
+      var btnClients = el('button', {
+        type: 'button',
+        className: 'btn-clients',
+        title: 'Listar os clientes relacionados a este valor',
+        text: 'Clientes'
+      });
+      btnClients.addEventListener('click', function () {
+        App.UIClientsModal.open({
+          title: c.modalTitle,
+          subtitle: c.value + ' — ' + c.sub,
+          events: c.events,
+          model: model
+        });
+      });
+
       var btnCalc = el('button', {
         type: 'button',
         className: 'btn-calc',
         title: 'Visualizar como este valor foi calculado',
-        text: 'fx Cálculo'
+        text: 'fx'
       });
       btnCalc.addEventListener('click', function () {
         openFormulaModal(c.formula);
@@ -279,7 +304,7 @@
         el('div', { className: 'kpi-card ' + c.cls }, [
           el('div', { className: 'kpi-top' }, [
             el('div', { className: 'kpi-label', text: c.label }),
-            btnCalc
+            el('div', { style: 'display:flex; gap:4px' }, [btnClients, btnCalc])
           ]),
           el('div', { className: 'kpi-value', text: c.value }),
           el('div', { className: 'kpi-sub', text: c.sub })
@@ -290,11 +315,11 @@
     container.appendChild(grid);
   }
 
-  function renderDailyChart(metrics, container) {
+  function renderDailyChart(model, metrics, container) {
     var card = el('div', { className: 'chart-card' });
 
     var head = el('div', { className: 'chart-head' }, [
-      el('h3', { text: 'Contatos por dia (Histórico + Atual)' }),
+      el('h3', { text: 'Contatos por dia (clique na barra para ver os clientes)' }),
       el('div', { className: 'chart-legend' }, [
         el('span', null, [el('i', { className: 'legend-dot', style: 'background: var(--accent)' }), 'Sucesso (SIM)']),
         el('span', null, [el('i', { className: 'legend-dot', style: 'background: var(--ink-300)' }), 'Sem sucesso (NÃO)'])
@@ -320,12 +345,22 @@
 
       var stack = el('div', {
         className: 'daily-stack',
-        title: d.fullBr + ': ' + d.total + ' contato(s) (' + d.yes + ' SIM, ' + d.no + ' NÃO)'
+        style: 'cursor:pointer',
+        title: d.fullBr + ': ' + d.total + ' contato(s) — clique para ver os clientes'
       }, [
         el('div', { className: 'daily-total', text: d.total }),
         d.no > 0 ? el('div', { className: 'bar-seg-no', style: 'height:' + noPct.toFixed(1) + '%' }) : null,
         d.yes > 0 ? el('div', { className: 'bar-seg-yes', style: 'height:' + yesPct.toFixed(1) + '%' }) : null
       ]);
+
+      stack.addEventListener('click', function () {
+        App.UIClientsModal.open({
+          title: 'Clientes contatados em ' + d.fullBr,
+          subtitle: d.total + ' tentativa(s) (' + d.yes + ' SIM, ' + d.no + ' NÃO)',
+          events: d.events,
+          model: model
+        });
+      });
 
       barsWrap.appendChild(
         el('div', { className: 'daily-col' }, [
@@ -339,7 +374,7 @@
     container.appendChild(card);
   }
 
-  function renderSideCharts(metrics, container) {
+  function renderSideCharts(model, metrics, container) {
     var col = el('div', { style: 'display:grid; gap: var(--space-4)' });
 
     var cardTrat = el('div', { className: 'chart-card' }, [
@@ -362,11 +397,28 @@
         else if (t.code === 3 || t.code === 4 || t.code === 5) fillCls += ' is-danger';
         else if (t.code === 8 || t.code === 9) fillCls += ' is-warn';
 
+        var btnVer = el('button', {
+          type: 'button',
+          className: 'btn-clients',
+          text: 'Clientes'
+        });
+        btnVer.addEventListener('click', function () {
+          App.UIClientsModal.open({
+            title: 'Tratativa: ' + t.label,
+            subtitle: t.count + ' ocorrência(s) · ' + App.Numbers.formatBRL(t.amount),
+            events: t.events,
+            model: model
+          });
+        });
+
         list.appendChild(
           el('div', { className: 'hbar-item' }, [
             el('div', { className: 'hbar-meta' }, [
               el('span', { className: 'hbar-title', text: t.label }),
-              el('span', { className: 'hbar-val', text: t.count + ' (' + share + '%) · ' + App.Numbers.formatBRL(t.amount) })
+              el('div', { style: 'display:flex; align-items:center; gap:6px' }, [
+                el('span', { className: 'hbar-val', text: t.count + ' (' + share + '%) · ' + App.Numbers.formatBRL(t.amount) }),
+                btnVer
+              ])
             ]),
             el('div', { className: 'hbar-track' }, [
               el('div', { className: fillCls, style: 'width:' + pct.toFixed(1) + '%' })
@@ -392,11 +444,28 @@
 
       metrics.tiposList.forEach(function (tp) {
         var pct = (tp.count / maxTipo) * 100;
+        var btnVerTipo = el('button', {
+          type: 'button',
+          className: 'btn-clients',
+          text: 'Clientes'
+        });
+        btnVerTipo.addEventListener('click', function () {
+          App.UIClientsModal.open({
+            title: 'Tipo de Fatura: ' + tp.label,
+            subtitle: tp.count + ' contato(s) · ' + App.Numbers.formatBRL(tp.amount),
+            events: tp.events,
+            model: model
+          });
+        });
+
         tipoList.appendChild(
           el('div', { className: 'hbar-item' }, [
             el('div', { className: 'hbar-meta' }, [
               el('span', { className: 'hbar-title', text: tp.label }),
-              el('span', { className: 'hbar-val', text: tp.count + ' contatos · ' + App.Numbers.formatBRL(tp.amount) })
+              el('div', { style: 'display:flex; align-items:center; gap:6px' }, [
+                el('span', { className: 'hbar-val', text: tp.count + ' contatos · ' + App.Numbers.formatBRL(tp.amount) }),
+                btnVerTipo
+              ])
             ]),
             el('div', { className: 'hbar-track' }, [
               el('div', { className: 'hbar-fill', style: 'width:' + pct.toFixed(1) + '%' })
@@ -423,11 +492,11 @@
     var filtered = App.AnalyticsOverview.filterEvents(model.events, filters);
     var metrics = App.AnalyticsOverview.computeMetrics(filtered, model.tratativasMap);
 
-    renderKpis(metrics, wrap);
+    renderKpis(model, metrics, wrap);
 
     var chartsGrid = el('div', { className: 'ov-charts' });
-    renderDailyChart(metrics, chartsGrid);
-    renderSideCharts(metrics, chartsGrid);
+    renderDailyChart(model, metrics, chartsGrid);
+    renderSideCharts(model, metrics, chartsGrid);
     wrap.appendChild(chartsGrid);
 
     view.appendChild(wrap);

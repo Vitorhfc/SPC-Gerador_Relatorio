@@ -195,7 +195,7 @@
     container.appendChild(box);
   }
 
-  function renderTeamKpis(data, container) {
+  function renderTeamKpis(model, data, container) {
     var s = data.summary;
     var f = data.teamFormulas;
     var grid = el('div', { className: 'ov-kpis' });
@@ -206,37 +206,60 @@
         label: 'Operadores ativos no filtro',
         value: App.Numbers.formatInt(s.activeOperatorsCount) + ' operador(es)',
         sub: 'Média de ' + s.avgContactsPerOp.toFixed(1).replace('.', ',') + ' contatos por operador',
-        formula: f.operators
+        formula: f.operators,
+        events: data.teamBuckets.all,
+        modalTitle: 'Clientes abordados pelos operadores ativos'
       },
       {
         cls: '',
         label: 'Produção total da equipe',
         value: App.Numbers.formatInt(s.teamTotalContacts) + ' contatos',
         sub: s.teamDaysCount + ' dia(s) ativo(s) · ' + (s.teamDaysCount > 0 ? (s.teamTotalContacts / s.teamDaysCount).toFixed(1).replace('.', ',') : '0,0') + ' contatos/dia',
-        formula: f.totalContacts
+        formula: f.totalContacts,
+        events: data.teamBuckets.all,
+        modalTitle: 'Clientes incluídos na produção total da equipe'
       },
       {
         cls: 'is-ok',
         label: 'Taxa de sucesso da equipe',
         value: s.teamSuccessRate.toFixed(1).replace('.', ',') + '%',
         sub: App.Numbers.formatInt(s.teamSuccessYes) + ' contatos efetivos (SIM)',
-        formula: f.successRate
+        formula: f.successRate,
+        events: data.teamBuckets.yes,
+        modalTitle: 'Clientes com contato efetivo (SIM) da equipe'
       },
       {
         cls: '',
         label: 'Carteira trabalhada pela equipe',
         value: App.Numbers.formatBRL(s.teamTotalAmount),
         sub: App.Numbers.formatInt(s.teamClientsCount) + ' clientes · ' + App.Numbers.formatInt(s.teamTitlesCount) + ' títulos únicos',
-        formula: f.portfolio
+        formula: f.portfolio,
+        events: data.teamBuckets.all,
+        modalTitle: 'Carteira consolidada trabalhada pela equipe'
       }
     ];
 
     cards.forEach(function (c) {
+      var btnClients = el('button', {
+        type: 'button',
+        className: 'btn-clients',
+        title: 'Listar os clientes relacionados a este valor',
+        text: 'Clientes'
+      });
+      btnClients.addEventListener('click', function () {
+        App.UIClientsModal.open({
+          title: c.modalTitle,
+          subtitle: c.value + ' — ' + c.sub,
+          events: c.events,
+          model: model
+        });
+      });
+
       var btnCalc = el('button', {
         type: 'button',
         className: 'btn-calc',
         title: 'Visualizar como este valor foi calculado',
-        text: 'fx Cálculo'
+        text: 'fx'
       });
       btnCalc.addEventListener('click', function () {
         openFormulaModal(c.formula);
@@ -246,7 +269,7 @@
         el('div', { className: 'kpi-card ' + c.cls }, [
           el('div', { className: 'kpi-top' }, [
             el('div', { className: 'kpi-label', text: c.label }),
-            btnCalc
+            el('div', { style: 'display:flex; gap:4px' }, [btnClients, btnCalc])
           ]),
           el('div', { className: 'kpi-value', text: c.value }),
           el('div', { className: 'kpi-sub', text: c.sub })
@@ -265,7 +288,7 @@
       el('div', { className: 'staff-card-head' }, [
         el('div', null, [
           el('h3', { text: 'Comparativo de produtividade por funcionário' }),
-          el('p', { text: 'Clique em uma linha para abrir o detalhamento de tratativas e evolução diária do operador.' })
+          el('p', { text: 'Clique na linha para detalhar tratativas e dias, ou use "Clientes" e "fx" para auditar cada operador.' })
         ])
       ])
     );
@@ -305,10 +328,27 @@
       if (op.successRate >= 40) rateCls += ' is-good';
       else if (op.successRate < 20) rateCls += ' is-low';
 
+      var btnClients = el('button', {
+        type: 'button',
+        className: 'btn-clients',
+        title: 'Ver todos os clientes trabalhados por ' + op.operator,
+        text: 'Clientes'
+      });
+      btnClients.addEventListener('click', function (e) {
+        e.stopPropagation();
+        App.UIClientsModal.open({
+          title: 'Clientes trabalhados por ' + op.operator,
+          subtitle: op.totalContacts + ' tentativa(s) · ' + op.uniqueClientsCount + ' cliente(s) · ' + App.Numbers.formatBRL(op.totalAmount),
+          events: op.events,
+          model: model
+        });
+      });
+
       var btnCalc = el('button', {
         type: 'button',
         className: 'btn-calc',
-        text: 'fx Cálculo'
+        title: 'Ver memória de cálculo do operador',
+        text: 'fx'
       });
       btnCalc.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -338,7 +378,9 @@
         el('td', { className: 'num', text: op.uniqueClientsCount + ' cl · ' + op.uniqueTitlesCount + ' tít' }),
         el('td', { className: 'num', text: App.Numbers.formatBRL(op.totalAmount) }),
         el('td', { className: 'num', style: 'font-weight:600; color: var(--ok)', text: App.Numbers.formatBRL(op.positiveAmount) }),
-        el('td', { className: 'num' }, [btnCalc])
+        el('td', { className: 'num' }, [
+          el('div', { style: 'display:inline-flex; gap:4px' }, [btnClients, btnCalc])
+        ])
       ]);
 
       tr.addEventListener('click', function () {
@@ -353,7 +395,6 @@
       el('table', { className: 'staff-table' }, [thead, tbody])
     ]));
 
-    // Painel de detalhe do operador selecionado
     var selectedObj = null;
     for (var i = 0; i < list.length; i++) {
       if (list[i].operator === stateLocal.selectedOperator) {
@@ -365,7 +406,6 @@
     if (selectedObj) {
       var detailGrid = el('div', { className: 'op-detail-grid' });
 
-      // Coluna esquerda: Tratativas do operador
       var tratBox = el('div', { className: 'op-subbox' }, [
         el('h4', { text: 'Tratativas registradas por ' + selectedObj.operator })
       ]);
@@ -377,11 +417,28 @@
         var maxT = selectedObj.tratativasList[0].count || 1;
         selectedObj.tratativasList.forEach(function (t) {
           var pct = (t.count / maxT) * 100;
+          var btnTClients = el('button', {
+            type: 'button',
+            className: 'btn-clients',
+            text: 'Clientes'
+          });
+          btnTClients.addEventListener('click', function () {
+            App.UIClientsModal.open({
+              title: selectedObj.operator + ' — ' + t.label,
+              subtitle: t.count + ' ocorrência(s) · ' + App.Numbers.formatBRL(t.amount),
+              events: t.events,
+              model: model
+            });
+          });
+
           hList.appendChild(
             el('div', { className: 'hbar-item' }, [
               el('div', { className: 'hbar-meta' }, [
                 el('span', { className: 'hbar-title', text: t.label }),
-                el('span', { className: 'hbar-val', text: t.count + 'x · ' + App.Numbers.formatBRL(t.amount) })
+                el('div', { style: 'display:flex; align-items:center; gap:6px' }, [
+                  el('span', { className: 'hbar-val', text: t.count + 'x · ' + App.Numbers.formatBRL(t.amount) }),
+                  btnTClients
+                ])
               ]),
               el('div', { className: 'hbar-track' }, [
                 el('div', { className: 'hbar-fill', style: 'width:' + pct.toFixed(1) + '%' })
@@ -392,7 +449,6 @@
         tratBox.appendChild(hList);
       }
 
-      // Coluna direita: Produção diária do operador
       var dayBox = el('div', { className: 'op-subbox' }, [
         el('h4', { text: 'Histórico diário de ' + selectedObj.operator + ' (' + selectedObj.fromHistory + ' histórico · ' + selectedObj.fromCurrent + ' atual)' })
       ]);
@@ -406,11 +462,28 @@
 
         selectedObj.dailyList.forEach(function (d) {
           var pctD = (d.total / maxD) * 100;
+          var btnDClients = el('button', {
+            type: 'button',
+            className: 'btn-clients',
+            text: 'Clientes'
+          });
+          btnDClients.addEventListener('click', function () {
+            App.UIClientsModal.open({
+              title: selectedObj.operator + ' em ' + d.br,
+              subtitle: d.total + ' contato(s) (' + d.yes + ' SIM, ' + d.no + ' NÃO)',
+              events: d.events,
+              model: model
+            });
+          });
+
           dList.appendChild(
             el('div', { className: 'hbar-item' }, [
               el('div', { className: 'hbar-meta' }, [
                 el('span', { className: 'hbar-title', text: d.br }),
-                el('span', { className: 'hbar-val', text: d.total + ' contato(s) (' + d.yes + ' SIM, ' + d.no + ' NÃO)' })
+                el('div', { style: 'display:flex; align-items:center; gap:6px' }, [
+                  el('span', { className: 'hbar-val', text: d.total + ' contato(s) (' + d.yes + ' SIM, ' + d.no + ' NÃO)' }),
+                  btnDClients
+                ])
               ]),
               el('div', { className: 'hbar-track' }, [
                 el('div', { className: 'hbar-fill is-ok', style: 'width:' + pctD.toFixed(1) + '%' })
@@ -451,7 +524,7 @@
       stateLocal.sortBy
     );
 
-    renderTeamKpis(staffData, wrap);
+    renderTeamKpis(model, staffData, wrap);
     renderRankingTable(model, staffData, wrap);
 
     view.appendChild(wrap);
