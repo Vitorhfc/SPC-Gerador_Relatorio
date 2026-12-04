@@ -1,0 +1,16 @@
+/* Telas 2 e 3: documentadas, ainda não implementadas. */
+.placeholder { width: min(760px, 100%); margin: 0 auto; padding: var(--space-7) var(--space-5); }
+.placeholder h2 { font-size: var(--text-xl); letter-spacing: -0.02em; line-height: 1.15; margin-bottom: var(--space-2); }
+.placeholder .status {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.placeholder p { color: var(--ink-700); max-width: 62ch; }
+.placeholder h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-m); }
+.placeholder ul { list-style: disc; padding-left: var(--space-5); display: grid; gap: var(--space-1); color: var(--ink-700); font-size: var(--text-s); }

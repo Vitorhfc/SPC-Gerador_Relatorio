@@ -1,0 +1,53 @@
+/* Variáveis de design: cores, tipografia, espaçamento. */
+:root {
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+
+  --ink-900: #14202b;
+  --ink-700: #34465a;
+  --ink-500: #5b6e82;
+  --ink-300: #9aa9b8;
+  --line: #d3dae2;
+  --line-strong: #b6c1cd;
+  --canvas: #eef1f5;
+  --surface: #ffffff;
+
+  --accent: #0f6e7a;
+  --accent-strong: #0a4f58;
+  --accent-soft: #d9eef0;
+
+  --warn: #9a5200;
+  --warn-soft: #fdeccc;
+  --ok: #25724a;
+  --ok-soft: #d8f0e2;
+  --danger: #a82820;
+  --danger-soft: #fbe0dd;
+
+  /* Faixas de cliente (8 cores, ciclo). Mantenha a mesma quantidade em JS/config.js */
+  --band-0: #c9f2f0;
+  --band-1: #f4cce8;
+  --band-2: #dcf2c4;
+  --band-3: #c9cdf2;
+  --band-4: #f6cfc6;
+  --band-5: #f7ebc0;
+  --band-6: #d9d0f2;
+  --band-7: #cfe6f5;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+
+  --text-xs: 0.75rem;
+  --text-s: 0.8125rem;
+  --text-m: 0.9375rem;
+  --text-l: 1.125rem;
+  --text-xl: 1.875rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --header-h: 56px;
+}
